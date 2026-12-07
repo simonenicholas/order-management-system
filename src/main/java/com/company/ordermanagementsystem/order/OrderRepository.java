@@ -12,4 +12,7 @@ import java.util.UUID;
 public interface OrderRepository extends JpaRepository<OrderEntity, UUID> {
     Page<OrderEntity> findAll(Pageable pageable);
     Optional<OrderEntity> findById(UUID id);
+
+    @Override
+    void deleteById(UUID uuid);
 }

@@ -1,5 +1,7 @@
 package com.company.ordermanagementsystem.order;
 
+import jakarta.validation.Valid;
+import lombok.ToString;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -35,6 +37,20 @@ public class OrderController {
 
     @GetMapping("/orders")
     public Page<OrderResponse> getOrders(Pageable pageable) {
-        return orderService.getOrders(pageable);
+        return orderService.getAllOrders(pageable);
+    }
+
+    @PutMapping("/order/{id}")
+    public ResponseEntity<OrderResponse> updateOrderById(
+            @PathVariable UUID id,
+            @Valid @RequestBody OrderRequest orderRequest
+    ) {
+        return ResponseEntity.ok().body(orderService.updateOrderById(id, orderRequest));
+    }
+
+    @DeleteMapping("order/{id}")
+    public ResponseEntity<String> deleteOrderById(@PathVariable UUID id) {
+        orderService.deleteOrderById(id);
+        return ResponseEntity.noContent().build();
     }
 }
