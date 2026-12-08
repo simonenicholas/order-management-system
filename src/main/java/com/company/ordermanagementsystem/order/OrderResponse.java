@@ -9,4 +9,13 @@ public record OrderResponse(
         Integer price,
         Integer quantity
 ) {
+    public static OrderResponse from(OrderEntity order) {
+        return new OrderResponse(
+                order.getId(),
+                order.getName(),
+                order.getDescription(),
+                order.getPrice(),
+                order.getQuantity()
+        );
+    }
 }

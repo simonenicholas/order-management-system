@@ -1,7 +1,7 @@
 package com.company.ordermanagementsystem.order;
 
+import com.company.ordermanagementsystem.exception.ResourceNotFoundException;
 import jakarta.validation.Valid;
-import lombok.ToString;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -31,8 +31,10 @@ public class OrderController {
     }
 
     @GetMapping("/order/{id}")
-    public ResponseEntity<Optional<OrderEntity>> getOrder(@PathVariable UUID id) {
-        return ResponseEntity.ok(orderRepository.findById(id));
+    public OrderResponse getOrder(@PathVariable UUID id) {
+        OrderEntity entity = orderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + id));
+        return OrderResponse.from(entity);
     }
 
     @GetMapping("/orders")
