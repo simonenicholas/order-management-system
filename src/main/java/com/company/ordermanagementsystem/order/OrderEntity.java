@@ -1,8 +1,10 @@
 package com.company.ordermanagementsystem.order;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 @Entity
@@ -19,6 +21,6 @@ public class OrderEntity {
 
     private String name;
     private String description;
-    private Integer price;
+    private BigDecimal price;
     private Integer quantity;
 }

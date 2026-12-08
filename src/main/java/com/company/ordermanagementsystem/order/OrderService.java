@@ -1,5 +1,12 @@
 package com.company.ordermanagementsystem.order;
 
+import com.company.ordermanagementsystem.exception.ResourceNotFoundException;
+import com.company.ordermanagementsystem.order.dto.CreateOrderRequest;
+import com.company.ordermanagementsystem.order.dto.OrderResponse;
+import com.company.ordermanagementsystem.order.dto.PatchOrderRequest;
+import com.company.ordermanagementsystem.order.dto.UpdateOrderRequest;
+import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -18,9 +25,8 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderResponse createOrder(OrderRequest request) {
+    public OrderResponse createOrder(CreateOrderRequest request) {
         OrderEntity entity = new OrderEntity();
-        entity.setId(request.orderId());
         entity.setName(request.orderName());
         entity.setDescription(request.description());
         entity.setPrice(request.price());
@@ -42,9 +48,9 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderResponse updateOrderById(UUID id, OrderRequest request) {
+    public OrderResponse updateOrderById(UUID id, @Valid UpdateOrderRequest request) {
         OrderEntity order = orderRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found with id" + id));
 
         order.setName(request.orderName());
         order.setDescription(request.description());
@@ -55,9 +61,22 @@ public class OrderService {
     }
 
     @Transactional
+    public OrderResponse patchOrderById(UUID id, @Valid PatchOrderRequest request) {
+        OrderEntity order = orderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found with id" + id));
+
+        if (request.orderName() != null) order.setName(request.orderName());
+        if (request.description() != null) order.setDescription(request.description());
+        if (request.price() != null) order.setPrice(request.price());
+        if (request.quantity() != null) order.setQuantity(request.quantity());
+
+        return OrderResponse.from(order);
+    }
+
+    @Transactional
     public void deleteOrderById(UUID id) {
         OrderEntity order = orderRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found with id" + id));
 
         orderRepository.delete(order);
     }

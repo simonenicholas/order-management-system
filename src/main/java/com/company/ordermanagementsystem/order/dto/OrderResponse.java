@@ -1,4 +1,6 @@
-package com.company.ordermanagementsystem.order;
+package com.company.ordermanagementsystem.order.dto;
+
+import com.company.ordermanagementsystem.order.OrderEntity;
 
 import java.util.UUID;
 
@@ -6,7 +8,7 @@ public record OrderResponse(
         UUID orderId,
         String orderName,
         String description,
-        Integer price,
+        java.math.BigDecimal price,
         Integer quantity
 ) {
     public static OrderResponse from(OrderEntity order) {

@@ -1,13 +1,18 @@
 package com.company.ordermanagementsystem.order;
 
 import com.company.ordermanagementsystem.exception.ResourceNotFoundException;
+import com.company.ordermanagementsystem.order.dto.CreateOrderRequest;
+import com.company.ordermanagementsystem.order.dto.OrderResponse;
+import com.company.ordermanagementsystem.order.dto.PatchOrderRequest;
+import com.company.ordermanagementsystem.order.dto.UpdateOrderRequest;
 import jakarta.validation.Valid;
+import org.hibernate.sql.Update;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Optional;
+import javax.sound.midi.Patch;
 import java.util.UUID;
 
 @RestController
@@ -25,7 +30,7 @@ public class OrderController {
     }
 
     @PostMapping("/order")
-    public ResponseEntity<OrderResponse> createOrder(@RequestBody OrderRequest request) {
+    public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody CreateOrderRequest request) {
         return ResponseEntity.ok()
                 .body(orderService.createOrder(request));
     }
@@ -45,9 +50,17 @@ public class OrderController {
     @PutMapping("/order/{id}")
     public ResponseEntity<OrderResponse> updateOrderById(
             @PathVariable UUID id,
-            @Valid @RequestBody OrderRequest orderRequest
+            @Valid @RequestBody UpdateOrderRequest orderRequest
     ) {
         return ResponseEntity.ok().body(orderService.updateOrderById(id, orderRequest));
+    }
+
+    @PatchMapping("order/{id}")
+    public ResponseEntity<OrderResponse> patchOrderById(
+            @PathVariable UUID id,
+            @Valid @RequestBody PatchOrderRequest orderRequest
+    ) {
+        return ResponseEntity.ok().body(orderService.patchOrderById(id, orderRequest));
     }
 
     @DeleteMapping("order/{id}")
