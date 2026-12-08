@@ -1,103 +1,146 @@
 # Order Management System
 
-Microservice REST API per la gestione degli ordini, costruito con Spring Boot e progettato con priorità su robustezza, sicurezza e performance.
+REST API microservice for order management, built with Spring Boot. Goals: robustness, security and performance.
 
-## Stack tecnologico
+## Tech stack
 
-- **Framework:** Spring Boot (ultima versione stabile)
-- **Architettura:** RESTful API
-- **Database:** PostgreSQL
-- **Sicurezza:** Spring Security con JWT (autenticazione e controllo accessi basato su ruoli)
-- **Design:** Domain-Driven Design (DDD)
-
-## Funzionalità
-
-| Operazione | Endpoint |
+| Component | Version / Choice |
 |---|---|
-| Creazione ordine | `POST /orders` |
-| Lettura ordine | `GET /orders/{id}` |
-| Aggiornamento stato | `PUT /orders/{id}` |
-| Cancellazione ordine | `DELETE /orders/{id}` |
+| Java | 25 |
+| Spring Boot | 4.2.0 |
+| Database | PostgreSQL 17 (Docker) |
+| Persistence | Spring Data JPA (Hibernate) |
+| Validation | Jakarta Bean Validation |
+| Boilerplate | Lombok |
+| Build | Maven |
 
-## Architettura
+## Implemented endpoints
 
-Il progetto separa la logica di business dall'infrastruttura.
+Base path: `/api/v1`
 
-```
-order/
-├── domain/          # regole di business, nessuna dipendenza da framework
-├── application/     # casi d'uso e controlli di autorizzazione
-├── infrastructure/  # adattatori: persistenza JPA, sicurezza, configurazione
-└── web/             # controller e DTO HTTP
-```
-
-Le dipendenze seguono una sola direzione: `web → application → domain`. L'infrastruttura implementa le porte definite nel dominio.
-
-## Principi
-
-- **Logica isolata:** le regole di business non risiedono nei controller.
-- **Validazione rigorosa:** ogni input viene validato prima di essere elaborato.
-- **Integrità transazionale:** le operazioni che modificano lo stato sono gestite con confini di transazione precisi.
-- **Sicurezza di default:** ogni richiesta richiede un JWT valido; l'accesso è negato per impostazione predefinita.
-- **Performance:** query ottimizzate e assenza di pattern N+1.
-
-## Controllo accessi
-
-| Operazione | Ruolo richiesto | Regola aggiuntiva |
+| Operation | Endpoint | Response |
 |---|---|---|
-| `POST /orders` | `CUSTOMER`, `ADMIN` | Il cliente è quello del token |
-| `GET /orders/{id}` | `CUSTOMER`, `ADMIN` | Proprietario dell'ordine, oppure `ADMIN` |
-| `PUT /orders/{id}` | `CUSTOMER`, `ADMIN` | Cliente solo per annullare; `ADMIN` per avanzare lo stato |
-| `DELETE /orders/{id}` | `ADMIN` | Solo ordini in stato `CANCELLED` |
+| Create order | `POST /order` | `200 OK` + order |
+| Get order | `GET /order/{id}` | `200 OK` / `404` |
+| List orders (paginated) | `GET /orders?page=0&size=20&sort=name` | `200 OK` + `Page` |
+| Update order | `PUT /order/{id}` | `200 OK` / `404` |
+| Delete order | `DELETE /order/{id}` | `204 No Content` / `404` |
 
-## Transizioni di stato
+`404` errors are returned as `ProblemDetail` (RFC 9457) by `GlobalExceptionHandler`.
+
+## Current structure
 
 ```
-PENDING → CONFIRMED → SHIPPED → DELIVERED
-   │           │
-   └───────────┴──→ CANCELLED
+com.company.ordermanagementsystem
+├── order/
+│   ├── OrderController      # REST endpoints
+│   ├── OrderService         # use cases, transaction boundaries
+│   ├── OrderRepository      # Spring Data JPA
+│   ├── OrderEntity          # JPA entity (table "orders")
+│   ├── OrderRequest         # input DTO (record)
+│   └── OrderResponse        # output DTO (record)
+└── exception/
+    ├── GlobalExceptionHandler
+    └── ResourceNotFoundException
 ```
 
-## Requisiti
+## Data model
 
-- Java 21 o superiore
-- PostgreSQL 15 o superiore
-- Maven o Gradle
+Table `orders`:
 
-## Configurazione
+| Field | Type |
+|---|---|
+| `id` | UUID (generated) |
+| `name` | String |
+| `description` | String |
+| `price` | Integer |
+| `quantity` | Integer |
 
-Crea il database:
+## Requirements
 
-```sql
-CREATE DATABASE ordermanagement;
-```
+- Java 25
+- Docker and Docker Compose (for PostgreSQL)
+- Maven (wrapper included: `./mvnw`)
 
-Configura `src/main/resources/application.properties`:
+## Running
 
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/ordermanagement
-spring.datasource.username=postgres
-spring.datasource.password=${DB_PASSWORD}
-spring.jpa.hibernate.ddl-auto=validate
-```
-
-## Avvio
+### With Docker Compose (app + database)
 
 ```bash
+docker compose up --build
+```
+
+Services:
+
+- `postgres` → port `5432`, database `order_management_system`
+- `app` → port `8080`
+
+### Database only, app running locally
+
+```bash
+docker compose up postgres
 ./mvnw spring-boot:run
 ```
 
-## Esempio di richiesta
+Configuration in `src/main/resources/application.properties`:
 
-```bash
-curl -X POST "http://localhost:8080/orders" \
-  -H "Authorization: Bearer <TOKEN>" \
-  -H "Content-Type: application/json" \
-  -d '{"customerId":"...","lines":[{"productName":"Libro","unitPrice":20.00,"quantity":2}]}'
+```properties
+spring.datasource.url=jdbc:postgresql://localhost:5432/order_management_system
+spring.datasource.username=postgres
+spring.datasource.password=${DB_PASSWORD}
 ```
 
-## Stato del progetto
+> The credentials in `docker-compose.yml` are for local development only.
 
-In fase di design. Il dominio è definito; controller, persistenza e sicurezza sono da implementare.# order-management-system
-# order-management-system
-# order-management-system
+## Request examples
+
+```bash
+# Create
+curl -X POST "http://localhost:8080/api/v1/order" \
+  -H "Content-Type: application/json" \
+  -d '{"orderName":"Book","description":"Novel","price":20,"quantity":2}'
+
+# Read
+curl "http://localhost:8080/api/v1/order/<UUID>"
+
+# Paginated list
+curl "http://localhost:8080/api/v1/orders?page=0&size=10"
+
+# Update
+curl -X PUT "http://localhost:8080/api/v1/order/<UUID>" \
+  -H "Content-Type: application/json" \
+  -d '{"orderName":"Book","description":"Novel","price":25,"quantity":1}'
+
+# Delete
+curl -X DELETE "http://localhost:8080/api/v1/order/<UUID>"
+```
+
+## Project status
+
+### Done
+
+- [x] Full CRUD on orders
+- [x] Pagination on the list endpoint
+- [x] Transactions on the service (`@Transactional`, `readOnly` on reads)
+- [x] `404` error handling with `ProblemDetail`
+- [x] PostgreSQL via Docker Compose with healthcheck
+
+### To do (project requirements)
+
+- [ ] **Security:** Spring Security + JWT, `CUSTOMER` / `ADMIN` roles, deny by default (dependency not yet in `pom.xml`)
+- [ ] **Validation:** constraints on the DTO (`@NotBlank`, `@Positive`, ...) and `@Valid` on `POST` too; handler for `MethodArgumentNotValidException`
+- [ ] **DDD:** domain model with business rules, separation into `domain` / `application` / `infrastructure` / `web`
+- [ ] **Order states:** `PENDING → CONFIRMED → SHIPPED → DELIVERED`, with `CANCELLED` from `PENDING` and `CONFIRMED`
+- [ ] **Authorization:** customers access only their own orders; `DELETE` only for `ADMIN` on `CANCELLED` orders
+- [ ] **Performance:** indexes, verify no N+1 once order lines are added
+- [ ] **Migrations:** Flyway/Liquibase instead of auto-generated schema
+- [ ] **Tests:** unit tests on the domain, integration tests on the endpoints
+
+### Known issues
+
+- `OrderController.getOrder` uses the repository directly: it must move to the service.
+- `OrderRequest` includes `orderId` and `createOrder` copies it into the entity: the ID must be generated by the server only.
+- `OrderRequest` has no validation constraints: it currently accepts `null` or negative values.
+- `price` as `Integer`: use `BigDecimal` (or cents as `long`) for monetary amounts.
+- `Entity → Response` mapping is duplicated in the service: use `OrderResponse.from(...)`.
+- Inconsistent paths (`order/{id}` without a leading slash on `DELETE`).
