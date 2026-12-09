@@ -124,13 +124,13 @@ curl -X DELETE "http://localhost:8080/api/v1/order/<UUID>"
 - [x] Transactions on the service (`@Transactional`, `readOnly` on reads)
 - [x] `404` error handling with `ProblemDetail`
 - [x] PostgreSQL via Docker Compose with healthcheck
+- [x] **Order states:** `PENDING → CONFIRMED → SHIPPED → DELIVERED`, with `CANCELLED` from `PENDING` and `CONFIRMED`
 
 ### To do (project requirements)
 
 - [ ] **Security:** Spring Security + JWT, `CUSTOMER` / `ADMIN` roles, deny by default (dependency not yet in `pom.xml`)
 - [ ] **Validation:** constraints on the DTO (`@NotBlank`, `@Positive`, ...) and `@Valid` on `POST` too; handler for `MethodArgumentNotValidException`
 - [ ] **DDD:** domain model with business rules, separation into `domain` / `application` / `infrastructure` / `web`
-- [ ] **Order states:** `PENDING → CONFIRMED → SHIPPED → DELIVERED`, with `CANCELLED` from `PENDING` and `CONFIRMED`
 - [ ] **Authorization:** customers access only their own orders; `DELETE` only for `ADMIN` on `CANCELLED` orders
 - [ ] **Performance:** indexes, verify no N+1 once order lines are added
 - [ ] **Migrations:** Flyway/Liquibase instead of auto-generated schema

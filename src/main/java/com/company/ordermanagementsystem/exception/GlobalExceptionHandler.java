@@ -42,4 +42,17 @@ public class GlobalExceptionHandler {
 
         return problem;
     }
+
+    @ExceptionHandler(BusinessException.class)
+    public ProblemDetail handleStatusAlreadyConfirmed(BusinessException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                ex.getMessage()
+        );
+
+        problem.setTitle("Business Exception");
+        problem.setProperty("timestamp", Instant.now());
+
+        return problem;
+    }
 }

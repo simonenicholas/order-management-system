@@ -6,13 +6,12 @@ import com.company.ordermanagementsystem.order.dto.OrderResponse;
 import com.company.ordermanagementsystem.order.dto.PatchOrderRequest;
 import com.company.ordermanagementsystem.order.dto.UpdateOrderRequest;
 import jakarta.validation.Valid;
-import org.hibernate.sql.Update;
+import org.hibernate.query.Order;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import javax.sound.midi.Patch;
 import java.util.UUID;
 
 @RestController
@@ -33,6 +32,34 @@ public class OrderController {
     public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody CreateOrderRequest request) {
         return ResponseEntity.ok()
                 .body(orderService.createOrder(request));
+    }
+
+    @PostMapping("/order/{id}/confirm")
+    public ResponseEntity<OrderEntity> confirmOrder(@PathVariable UUID id) {
+        OrderEntity entity = orderService.confirmOrder(id);
+
+        return ResponseEntity.ok(entity);
+    }
+
+    @PostMapping("/order/{id}/ship")
+    public ResponseEntity<OrderEntity> shipOrder(@PathVariable UUID id) {
+        OrderEntity entity = orderService.shipOrder(id);
+
+        return ResponseEntity.ok(entity);
+    }
+
+    @PostMapping("/order/{id}/deliver")
+    public ResponseEntity<OrderEntity> deliverOrder(@PathVariable UUID id) {
+        OrderEntity entity = orderService.deliverOrder(id);
+
+        return ResponseEntity.ok(entity);
+    }
+
+    @PostMapping("/order/{id}/cancel")
+    public ResponseEntity<OrderEntity> cancelOrder(@PathVariable UUID id) {
+        OrderEntity entity = orderService.cancelOrder(id);
+
+        return ResponseEntity.ok(entity);
     }
 
     @GetMapping("/order/{id}")
