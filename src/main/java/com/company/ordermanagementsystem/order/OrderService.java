@@ -27,6 +27,20 @@ public class OrderService {
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + id));
     }
 
+    private void transitionTo(
+            OrderEntity entity,
+            OrderEntity.OrderStatus status
+    ) {
+        OrderEntity.OrderStatus currentStatus = entity.getStatus();
+
+        if (!currentStatus.canTransitionTo(status)) {
+            throw new BusinessException(
+                    "Cannot change order from " + currentStatus + " to " + status);
+        }
+
+        entity.setStatus(status);
+    }
+
     @Transactional
     public OrderResponse createOrder(CreateOrderRequest request) {
         OrderEntity entity = new OrderEntity();
@@ -44,66 +58,28 @@ public class OrderService {
     @Transactional
     public OrderEntity confirmOrder(UUID id) {
         OrderEntity entity = findOrThrow(id);
-
-        if (entity.getStatus() == OrderEntity.OrderStatus.CONFIRMED) {
-            throw new BusinessException("Order already confirmed");
-        } else if (entity.getStatus() == OrderEntity.OrderStatus.SHIPPED) {
-            throw new BusinessException("This order is already been shipped");
-        } else if (entity.getStatus() == OrderEntity.OrderStatus.DELIVERED) {
-            throw new BusinessException("This order is already been delivered");
-        } else if (entity.getStatus() == OrderEntity.OrderStatus.CANCELLED) {
-            throw new BusinessException("This order is already been cancelled");
-        }
-
-        entity.setStatus(OrderEntity.OrderStatus.CONFIRMED);
-
+        transitionTo(entity, OrderEntity.OrderStatus.CONFIRMED);
         return orderRepository.save(entity);
     }
 
     @Transactional
     public OrderEntity shipOrder(UUID id) {
         OrderEntity entity = findOrThrow(id);
-
-        if (entity.getStatus() == OrderEntity.OrderStatus.SHIPPED) {
-            throw new BusinessException("Order already shipped");
-        } else if (entity.getStatus() == OrderEntity.OrderStatus.DELIVERED) {
-            throw new BusinessException("This order is already been delivered");
-        } else if (entity.getStatus() == OrderEntity.OrderStatus.CANCELLED) {
-            throw new BusinessException("This order is already been cancelled");
-        }
-
-        entity.setStatus(OrderEntity.OrderStatus.SHIPPED);
-
+        transitionTo(entity, OrderEntity.OrderStatus.SHIPPED);
         return orderRepository.save(entity);
     }
 
     @Transactional
     public OrderEntity deliverOrder(UUID id) {
         OrderEntity entity = findOrThrow(id);
-
-        if (entity.getStatus() == OrderEntity.OrderStatus.DELIVERED) {
-            throw new BusinessException("Order already delivered");
-        } else if (entity.getStatus() == OrderEntity.OrderStatus.CANCELLED) {
-            throw new BusinessException("This order is already been cancelled");
-        }
-
-        entity.setStatus(OrderEntity.OrderStatus.DELIVERED);
-
+        transitionTo(entity, OrderEntity.OrderStatus.DELIVERED);
         return orderRepository.save(entity);
     }
 
     @Transactional
     public OrderEntity cancelOrder(UUID id) {
         OrderEntity entity = findOrThrow(id);
-
-        if (entity.getStatus() == OrderEntity.OrderStatus.CANCELLED) {
-            throw new BusinessException("Order already cancelled");
-        } else if (entity.getStatus() == OrderEntity.OrderStatus.DELIVERED) {
-            throw new BusinessException("This order is already been delivered");
-        }
-
-        entity.setStatus(OrderEntity.OrderStatus.CANCELLED);
-
+        transitionTo(entity, OrderEntity.OrderStatus.CANCELLED);
         return orderRepository.save(entity);
     }
 

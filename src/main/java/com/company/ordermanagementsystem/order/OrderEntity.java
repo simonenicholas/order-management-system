@@ -28,6 +28,19 @@ public class OrderEntity {
     private OrderStatus status;
 
     public enum OrderStatus {
-        PENDING, CONFIRMED, SHIPPED, DELIVERED, CANCELLED
+        PENDING,
+        CONFIRMED,
+        SHIPPED,
+        DELIVERED,
+        CANCELLED;
+        public boolean canTransitionTo(OrderStatus next) {
+            return switch (this) {
+                case PENDING -> next == CONFIRMED || next == CANCELLED;
+                case CONFIRMED -> next == OrderStatus.SHIPPED || next == CANCELLED;
+                case SHIPPED -> next == OrderStatus.DELIVERED;
+                case DELIVERED -> false;
+                case CANCELLED -> false;
+            };
+        }
     }
 }
